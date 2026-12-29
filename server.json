@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ichbinhyeok/asodock",
+  "title": "ASODock – App Store and Google Play keyword ranks",
+  "description": "Check App Store and Google Play ranks by country and compare a competing app on the same keyword.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/ichbinhyeok/asodock-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://asodock.com/aso-mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://asodock.com/mcp/public"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+name: Publish the public ASODock endpoint to the MCP Registry
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.repository == 'ichbinhyeok/asodock-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the registry client and remote server scope
+        run: |
+          set -euo pipefail
+          jq -e '.name == "io.github.ichbinhyeok/asodock" and .remotes == [{"type":"streamable-http","url":"https://asodock.com/mcp/public"}] and (.packages == null)' server.json
+          curl -fsSL --retry 2 'https://github.com/modelcontextprotocol/registry/releases/download/v1.8.48/mcp-publisher_linux_amd64.tar.gz' -o publisher.tar.gz
+          echo '480095a6fff36b0e55ab1298098d998460af706dc290d35be22629b81abb0f7d  publisher.tar.gz' | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
+      - name: Publish the remote metadata with a short-lived GitHub identity
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
