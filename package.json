@@ -1,0 +1,34 @@
+{
+  "name": "asodock-mcp",
+  "version": "1.0.0",
+  "description": "Use public App Store and Google Play rank evidence in a local MCP client.",
+  "type": "module",
+  "bin": {
+    "asodock-mcp": "./mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "mcp.mjs",
+    "examples/"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ichbinhyeok/asodock-mcp.git"
+  },
+  "homepage": "https://asodock.com/aso-mcp",
+  "keywords": [
+    "aso",
+    "app-store",
+    "google-play",
+    "keyword-rank",
+    "mcp"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
