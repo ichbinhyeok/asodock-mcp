@@ -1,6 +1,6 @@
 # ASODock MCP for public App Store and Google Play ranks
 
-Add one observed search to an existing release report. This local stdio server gives MCP clients four read-only tools. No API key, store credentials or ASODock account required.
+Add one observed search to an existing release report. This local stdio server gives MCP clients five read-only tools. No API key, store credentials or ASODock account required.
 
 ## Connect
 
@@ -11,13 +11,27 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.1.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.2.0"]
     }
   }
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.1.0 --doctor`. This checks that the hosted endpoint lists all four tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.2.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+
+## Would a localized phrase reach the same apps?
+
+Suppose you ship a habit tracker in South Korea. Ask the client to compare the English phrase with “습관 관리” in the Korean App Store. With permission, call `compare_localized_keyword_results` with
+
+```json
+{"store":"ios","country":"KR","topic":"habit tracker","appId":"1438388363","confirmPublic":true}
+```
+
+On December 29, 2026 the two top tens had no app IDs in common. The example app led the English search and did not appear in the 12 results checked for the Korean phrase. Keep the latter rank null. Use each observation’s `recheckUrl` for a fresh lookup before editing a listing.
+
+Choose `ios` or `android`, one of BR, DE, ES, FR, IT, JP, KR, MX or TW, and one of `habit tracker`, `daily planner` or `expense tracker`. Omit `appId` to inspect only the search results. Top-ten overlap counts matching IDs. It gives no estimate of search volume or expected downloads.
+
+[Compare all 54 pairs and export the underlying observations](https://asodock.com/reports/app-store-keyword-localization) · [Use in Google Sheets](https://asodock.com/developers/google-sheets-keyword-localization)
 
 ## Find an app’s saved US searches
 
@@ -25,7 +39,7 @@ Ask which saved US searches included iOS app 1499198946. After approval, call `f
 
 To see why one Apple rank may disagree with another, call `compare_saved_keyword_sources` with `{"keyword":"chord finder","country":"US","confirmPublic":true}`. The US web and iTunes catalog leaders differed on December 29, 2026. The tool returns the first five rows separately for each source. Both research tools query the [published US sample](https://asodock.com/reports/us-keyword-overlap) without refreshing store results.
 
-Keep v1.0.0 pinned if your integration expects exactly two tools. Version 1.1.0 adds the saved lookups and preserves the original two call signatures.
+Keep v1.1.0 pinned for the four-tool interface. Keep v1.0.0 pinned if your integration expects exactly two tools. Version 1.1.0 adds the saved lookups and preserves the original two call signatures.
 
 ## Try one decision
 

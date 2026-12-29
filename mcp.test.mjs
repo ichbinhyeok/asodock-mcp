@@ -10,7 +10,7 @@ const args = {appUrl:data.appUrl+'?ref=discard',country:'us',keyword:'daily plan
 const compare = (change={},request=()=>{throw new Error('unexpected request')}) =>
   lookup({name:tools[0].name,arguments:{...args,...change}},request);
 const response = result=>Response.json({id:1,jsonrpc:'2.0',result});
-test('an actual stdio client discovers exactly four tools and refuses an unapproved call',async()=>{
+test('an actual stdio client discovers exactly five tools and refuses an unapproved call',async()=>{
   const client=new Client({name:'test',version:'1.0.0'});
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args:['mcp.mjs']}));
@@ -66,7 +66,7 @@ test('saved scope checks reject invalid input without a request',async()=>{
    await bad(2,{...args,...extra});
  await bad(3,{keyword:' a',country:'US',confirmPublic:true});
  assert.equal(calls,0);
- assert.equal(tools.length,4);
+ assert.equal(tools.length,5);
 });
 const readSample=async(i,argumentsIn,output)=>lookup({name:tools[i].name,arguments:{...argumentsIn,confirmPublic:true}},async(url,init)=>{
  assert.deepEqual(JSON.parse(init.body).params.arguments,argumentsIn);
@@ -93,4 +93,128 @@ test('web and catalog sources remain distinct with consistent leader evidence',a
  assert.deepEqual((await readSample(3,input,data)).structuredContent,data);
  for(const changes of [{keyword:'other'},{sameLeader:true},{sources:data.sources.slice().reverse()}])
    assert.equal((await readSample(3,input,{...data,...changes})).isError,true);
+});
+test('saved localization preserves the exact pair and rejects invented ranks and unsafe links',async()=>{
+ const input={store:'ios',country:'KR',topic:'habit tracker',appId:'1438388363'};
+ const data={
+   "country": "KR",
+   "store": "ios",
+   "topic": "habit tracker",
+   "basis": "saved-sample",
+   "sameLeader": false,
+   "sharedTopTen": 0,
+   "observations": [
+     {
+       "source": "Apple App Store web",
+       "sourceUrl": "https://apps.apple.com/kr/iphone/search?term=habit+tracker",
+       "language": "ko",
+       "keyword": "habit tracker",
+       "checkedAt": "2026-12-29T12:33:45.825Z",
+       "depth": 12,
+       "appId": "1438388363",
+       "rank": 1,
+       "status": "observed",
+       "leaders": [
+         {
+           "appId": "1438388363",
+           "title": "Habit Tracker",
+           "rank": 1
+         },
+         {
+           "appId": "6443918070",
+           "title": "HabitKit: 습관 트래커 & 루틴 체크",
+           "rank": 2
+         },
+         {
+           "appId": "1518956326",
+           "title": "마이루틴: 루틴 습관 투두 플래너・ADHD 하루 계획표",
+           "rank": 3
+         },
+         {
+           "appId": "1456241316",
+           "title": "데이스탬프 - 좋은 습관, 루틴 쉽게 만들기",
+           "rank": 4
+         },
+         {
+           "appId": "6737768320",
+           "title": "데일리",
+           "rank": 5
+         }
+       ],
+       "recheckUrl": "https://asodock.com/tools/app-store-keyword-rank-checker?country=KR&keyword=habit+tracker&via=mcp_localization&app=https%3A%2F%2Fapps.apple.com%2Fkr%2Fapp%2Fid1438388363"
+     },
+     {
+       "source": "Apple App Store web",
+       "sourceUrl": "https://apps.apple.com/kr/iphone/search?term=%EC%8A%B5%EA%B4%80+%EA%B4%80%EB%A6%AC",
+       "language": "ko",
+       "keyword": "습관 관리",
+       "checkedAt": "2026-12-29T12:33:48.913Z",
+       "depth": 12,
+       "appId": "1438388363",
+       "rank": null,
+       "status": "outside-observed-depth",
+       "leaders": [
+         {
+           "appId": "1542510906",
+           "title": "오늘의목표 - 목표 습관 루틴 챌린지 관리",
+           "rank": 1
+         },
+         {
+           "appId": "6476824223",
+           "title": "HelloHabit - 습관 트래커",
+           "rank": 2
+         },
+         {
+           "appId": "1638253339",
+           "title": "에이헬스 - 구 머니워크, 돈이 되는 건강 습관",
+           "rank": 3
+         },
+         {
+           "appId": "6463494452",
+           "title": "마이턴: 보드게임 같은 루틴관리, 습관, 투두",
+           "rank": 4
+         },
+         {
+           "appId": "1514915737",
+           "title": "Awesome Habits: 습관 트래커",
+           "rank": 5
+         }
+       ],
+       "recheckUrl": "https://asodock.com/tools/app-store-keyword-rank-checker?country=KR&keyword=%EC%8A%B5%EA%B4%80+%EA%B4%80%EB%A6%AC&via=mcp_localization&app=https%3A%2F%2Fapps.apple.com%2Fkr%2Fapp%2Fid1438388363"
+     }
+   ],
+   "report": "https://asodock.com/guides/markets/south-korea-keyword-localization",
+   "limitation": "Two historical web searches for related wording. Missing IDs are outside the checked depth. This comparison does not measure demand or the effect of an edit."
+ };
+ assert.deepEqual((await readSample(4,input,data)).structuredContent,data);
+ for(const change of [{topic:'x'},{country:'US'},{appId:'org.app'},{confirmPublic:false},{confirmPublic:'true'},{keyword:'x'}]){
+   let calls=0;
+   const result=await lookup({name:tools[4].name,arguments:{...input,confirmPublic:true,...change}},()=>{calls++});
+   assert.equal(result.isError,true);assert.equal(calls,0);
+ }
+ for(const change of [{sourceUrl:'https://example.com'},{keyword:'x'},{depth:1},{rank:0},{rank:2,status:'observed'},{language:'ja'},{recheckUrl:'https://example.com'}]){
+   const bad=structuredClone(data);Object.assign(bad.observations[1],change);
+   assert.equal((await readSample(4,input,bad)).isError,true);
+ }
+ for(const change of [{basis:'live'},{sharedTopTen:11},{sameLeader:true},{observations:data.observations.slice().reverse()}])
+   assert.equal((await readSample(4,input,{...data,...change})).isError,true);
+ delete input.appId;
+ for(const r of data.observations){
+   delete r.rank;delete r.status;delete r.appId;r.recheckUrl=r.recheckUrl.split('&app=')[0];
+ }
+ assert.deepEqual((await readSample(4,input,data)).structuredContent,data);
+});
+test('Google Play may report de for a request with hl=de-DE',async()=>{
+ const input={store:'android',topic:'habit tracker',country:'DE'};
+ const observations=['habit tracker','Gewohnheitstracker'].map(keyword=>({
+   language:'de',keyword,depth:12,source:'Google Play web · de-DE',checkedAt:'2026-12-29T12:33:00Z',
+   sourceUrl:'https://play.google.com/store/search?'+new URLSearchParams({q:keyword,c:'apps',hl:'de-DE',gl:'DE'}),
+   recheckUrl:'https://asodock.com/tools/google-play-keyword-rank-checker?'+new URLSearchParams({country:'DE',keyword,via:'mcp_localization'}),
+   leaders:Array.from({length:5},(_,i)=>({rank:i+1,appId:'org.example.app'+i,title:'App '+i}))
+ }));
+ const data={...input,observations,basis:'saved-sample',sharedTopTen:7,sameLeader:true,
+  report:'https://asodock.com/guides/markets/germany-keyword-localization'};
+ assert.deepEqual((await readSample(4,input,data)).structuredContent,data);
+ observations[0].sourceUrl=observations[0].sourceUrl.replace('de-DE','de-AT');
+ assert.equal((await readSample(4,input,data)).isError,true);
 });
