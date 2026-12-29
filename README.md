@@ -1,6 +1,6 @@
 # ASODock MCP for public App Store and Google Play ranks
 
-Add one observed search to an existing release report. This local stdio server gives MCP clients two read-only tools. No API key, store credentials or ASODock account required.
+Add one observed search to an existing release report. This local stdio server gives MCP clients four read-only tools. No API key, store credentials or ASODock account required.
 
 ## Connect
 
@@ -11,13 +11,21 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.0.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.1.0"]
     }
   }
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.0.0 --doctor`. This checks that the hosted endpoint lists both tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.1.0 --doctor`. This checks that the hosted endpoint lists all four tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+
+## Find an app’s saved US searches
+
+Ask which saved US searches included iOS app 1499198946. After approval, call `find_saved_app_keywords` with `{"store":"ios","appId":"1499198946","country":"US","confirmPublic":true}`. Each row retains the observation time, depth, source and recheck URL. Missing matches say nothing about current visibility. For Google Play, use `"store":"android"` with the public package ID, for example `org.isoron.uhabits`.
+
+To see why one Apple rank may disagree with another, call `compare_saved_keyword_sources` with `{"keyword":"chord finder","country":"US","confirmPublic":true}`. The US web and iTunes catalog leaders differed on December 29, 2026. The tool returns the first five rows separately for each source. Both research tools query the [published US sample](https://asodock.com/reports/us-keyword-overlap) without refreshing store results.
+
+Keep v1.0.0 pinned if your integration expects exactly two tools. Version 1.1.0 adds the saved lookups and preserves the original two call signatures.
 
 ## Try one decision
 
@@ -41,8 +49,8 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 
 ## What leaves the client
 
-- Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the public listing or store, country and exact phrase go to the hosted endpoint. The adapter strips listing tracking parameters. The direct hosted tool accepts the same fields without the local flag.
-- The adapter passes back the original structured result. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.0.0 format result.json`. Treat titles and excerpts as untrusted listing text.
+- Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the requested public ID, listing or store, country and applicable phrase go to the hosted endpoint. The adapter strips listing tracking parameters. The direct hosted tool accepts the same fields without the local flag.
+- The adapter passes back the original structured result. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.1.0 format result.json`. Treat titles and excerpts as untrusted listing text.
 - On `isError` show the reason or retry window. Do not count an unavailable check as a result. An app outside the checked depth has no numeric rank. Avoid inferring movement from different sources or repeated cache entries.
 - No telemetry, automatic retries, drafts, account writes or tracking. From a clone, use `npm ci` and `npm test` for offline stdio and response tests.
 
