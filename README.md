@@ -28,6 +28,10 @@ Before applying `asc metadata keywords diff`, run `npx --yes github:ichbinhyeok/
 
 ## Connect
 
+[Open in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522asodock-public%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fasodock.com%252Fmcp%252Fpublic%2522%257D) · [Open in Cursor](https://cursor.com/install-mcp?name=asodock-public&config=eyJ1cmwiOiJodHRwczovL2Fzb2RvY2suY29tL21jcC9wdWJsaWMifQ%3D%3D) · [Review manual setup and the five public tools](https://asodock.com/aso-mcp?via=repo_mcp)
+
+Review the server URL before you accept. It should be `https://asodock.com/mcp/public`. Skip this step if `asodock-public` is already enabled. Ask the agent to show the country and exact phrase before it runs a search. Keep your unreleased listing and export files on your machine.
+
 For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/mcp/public) directly. For clients that launch a process, use Node.js 22.12+ with npm and the [stdio configuration](examples/stdio.json).
 
 ```json
