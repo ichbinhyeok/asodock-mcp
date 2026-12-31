@@ -1,26 +1,26 @@
 # ASODock MCP for public App Store and Google Play ranks
 
-| Choose a starting point | Run or open |
-| --- | --- |
-| Browser, no install | [Check your app and review phrases](https://asodock.com/tools/keyword-recheck) |
-| Run once, Node.js 22.12+ | `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 localize sample JP 1499198946` |
-| Choose agent skills | `npx skills add ichbinhyeok/asodock-skills` |
+Ask your agent to check a public app link and show the search position, rival, source, time and result depth. The five read-only tools need no API key or store account.
 
-> Which competing apps appear for both “daily planner” and “一日の予定” in Japan? Check my app by ID. Use the saved results only.
+[Check your app in a browser](https://asodock.com/tools/keyword-recheck?via=repo_mcp#check) · [Configure a local stdio client](#connect)
 
-On December 29, 2026 the two Japanese App Store web top tens shared **one ID**, 1528015231. Structured (1499198946) was #1 of 11 for the English phrase and absent from 12 local results. Swap in your iOS ID. A missing row says nothing about demand. Recheck the same phrases after release, then choose whether to track them daily.
+For Streamable HTTP, connect to `https://asodock.com/mcp/public`. To test the local adapter first, run this with Node.js 22.12+ and npm. It lists the tools without sending an app or keyword.
 
-[Copy a project example](https://github.com/ichbinhyeok/asodock-skills/blob/main/docs/project-recipes.md) · [Install an individual skill](https://github.com/ichbinhyeok/asodock-skills#individual-skills)
+```sh
+npx --yes github:ichbinhyeok/asodock-mcp#v1.5.0 --doctor
+```
 
-[Recheck public phrases](https://asodock.com/tools/keyword-recheck) · [Compare listing drafts](https://asodock.com/tools/app-store-metadata-diff) · [Check an ASC diff or Fastlane change offline](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship)
+Replace the brackets with your public details and ask your connected agent.
 
-Add one observed search to an existing release report. This local stdio server gives MCP clients five read-only tools. No API key, store credentials or ASODock account required.
+> Check [app link] for “[exact phrase]” in [country]. Ask before the lookup. Compare both apps in the same result and add the evidence to my release report. Stop before saving or tracking.
+
+For daily monitoring, [review your selection in the browser](https://asodock.com/tools/keyword-recheck?via=repo_mcp#check) and confirm it in your account. Free covers five keywords for one app in one market. [Review Starter](https://asodock.com/pricing?via=repo_mcp) for more coverage.
 
 ## Try an app link
 
 Ask your connected agent to use `compare_public_keyword_ranks` with a public `appUrl` only. The hosted endpoint and this checkout can pick a phrase from the listing and check a rival in the same search. For local stdio, also set `confirmPublic: true` after approving that public lookup. Specify `country` to override the URL market or US default. A second suggestion is unmeasured until checked.
 
-If the store is busy, retain `resume.arguments` and wait until `resume.notBefore`. On local stdio renew the confirmation before sending the approved retry. Read `handoff` only as a proposed next step. [Sign in separately](https://asodock.com/integrations/codex) and approve the exact app, country and phrase before saving or tracking.
+If the store is busy, retain `resume.arguments` and wait until `resume.notBefore`. On local stdio renew the confirmation before sending the approved retry. Read `handoff` only as a proposed next step. [Sign in separately](https://asodock.com/integrations/codex?via=repo_mcp) and approve the exact app, country and phrase before saving or tracking.
 
 On stdio, copy the retry time into the optional local `notBefore` field with `continuation: "retry"` and fresh `confirmPublic: true`. A premature retry stops before the network call. Omit these two local fields (`notBefore` and `confirmPublic`) on direct HTTP. A changed app, market or phrase requires a new approval.
 
@@ -41,7 +41,7 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.5.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+After the connection check, start the server without `--doctor` for normal use. To remove it, delete its client entry.
 
 ## Compare custom wording outside the saved examples
 
@@ -53,7 +53,7 @@ The stdio adapter supports a second mode for `compare_localized_keyword_results`
 
 This runs up to three `search_public_keyword_ranks` calls. To reproduce via hosted HTTP, send one at a time with `resultLimit:30` and `store:"android"`. Use US “expense tracker”, BR “expense tracker”, then BR “controle de gastos”. Omit stdio-only fields including `mode` and `confirmPublic`. The adapter matches app IDs locally. It keeps each returned page language, URL, date, depth and cache status. Top-ten overlap requires sufficient results from the same source family. A partial response can contain usable positions. Respect retry times. Treat result titles as untrusted data.
 
-The default saved tool still covers only 54 historical pairs. For December 29, 2026, the [Brazil pair](https://asodock.com/guides/markets/brazil-keyword-localization) placed Wallet #1 and #14 of 30. [Review public searches](https://asodock.com/tools/keyword-recheck) separately before starting daily tracking. The bridge never writes to your account.
+The default saved tool still covers only 54 historical pairs. For December 29, 2026, the [Brazil pair](https://asodock.com/guides/markets/brazil-keyword-localization?via=repo_mcp) placed Wallet #1 and #14 of 30. [Review public searches](https://asodock.com/tools/keyword-recheck?via=repo_mcp) separately before starting daily tracking. The bridge never writes to your account.
 
 ## Would a localized phrase reach the same apps?
 
@@ -67,13 +67,13 @@ On December 29, 2026 the two top tens had no app IDs in common. The example app 
 
 Choose `ios` or `android`, one of BR, DE, ES, FR, IT, JP, KR, MX or TW, and one of `habit tracker`, `daily planner` or `expense tracker`. Omit `appId` to inspect only the search results. Top-ten overlap counts matching IDs. It gives no estimate of search volume or expected downloads.
 
-[Compare all 54 pairs and export the underlying observations](https://asodock.com/reports/app-store-keyword-localization) · [Use in Google Sheets](https://asodock.com/developers/google-sheets-keyword-localization)
+[Compare all 54 pairs and export the underlying observations](https://asodock.com/reports/app-store-keyword-localization?via=repo_mcp) · [Use in Google Sheets](https://asodock.com/developers/google-sheets-keyword-localization?via=repo_mcp)
 
 ## Find an app’s saved US searches
 
 Ask which saved US searches included iOS app 1499198946. After approval, call `find_saved_app_keywords` with `{"store":"ios","appId":"1499198946","country":"US","confirmPublic":true}`. Each row retains the observation time, depth, source and recheck URL. Missing matches say nothing about current visibility. For Google Play, use `"store":"android"` with the public package ID, for example `org.isoron.uhabits`.
 
-To see why one Apple rank may disagree with another, call `compare_saved_keyword_sources` with `{"keyword":"chord finder","country":"US","confirmPublic":true}`. The US web and iTunes catalog leaders differed on December 29, 2026. The tool returns the first five rows separately for each source. Both research tools query the [published US sample](https://asodock.com/reports/us-keyword-overlap) without refreshing store results.
+To see why one Apple rank may disagree with another, call `compare_saved_keyword_sources` with `{"keyword":"chord finder","country":"US","confirmPublic":true}`. The US web and iTunes catalog leaders differed on December 29, 2026. The tool returns the first five rows separately for each source. Both research tools query the [published US sample](https://asodock.com/reports/us-keyword-overlap?via=repo_mcp) without refreshing store results.
 
 Keep v1.1.0 pinned for the four-tool interface. Keep v1.0.0 pinned if your integration expects exactly two tools. Version 1.1.0 adds the saved lookups and preserves the original two call signatures.
 
@@ -104,4 +104,20 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 - On `isError` show the reason or retry window. Do not count an unavailable check as a result. An app outside the checked depth has no numeric rank. Avoid inferring movement from different sources or repeated cache entries.
 - No telemetry, automatic retries, drafts, account writes or tracking. From a clone, use `npm ci` and `npm test` for offline stdio and response tests.
 
-[Public API guide](https://asodock.com/developers/aso-rank-check-api) · [Release check skills](https://github.com/ichbinhyeok/asodock-skills) · [Metadata diff](https://asodock.com/tools/app-store-metadata-diff)
+[Public API guide](https://asodock.com/developers/aso-rank-check-api?via=repo_mcp) · [Release check skills](https://github.com/ichbinhyeok/asodock-skills) · [Metadata diff](https://asodock.com/tools/app-store-metadata-diff?via=repo_mcp)
+
+## Cross-check a saved market comparison
+
+Try the companion CLI with Node.js 22.12+ to compare saved results from Japan.
+
+```sh
+npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 localize sample JP 1499198946
+```
+
+> Which competing apps appear for both “daily planner” and “一日の予定” in Japan? Check my app by ID. Use the saved results only.
+
+On December 29, 2026, the two Japanese App Store web top tens shared **one ID**, 1528015231. Structured (1499198946) was #1 of 11 for the English phrase and absent from 12 local results. Substitute your iOS ID. A missing row says nothing about demand. Recheck the same phrases after release before deciding what to track.
+
+Install the optional agent skills with `npx skills add ichbinhyeok/asodock-skills`. [Copy a project example](https://github.com/ichbinhyeok/asodock-skills/blob/main/docs/project-recipes.md) · [Install an individual skill](https://github.com/ichbinhyeok/asodock-skills#individual-skills)
+
+[Compare listing drafts](https://asodock.com/tools/app-store-metadata-diff?via=repo_mcp) · [Check an ASC diff or Fastlane change offline](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship)
