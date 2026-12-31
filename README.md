@@ -2,6 +2,12 @@
 
 Add one observed search to an existing release report. This local stdio server gives MCP clients five read-only tools. No API key, store credentials or ASODock account required.
 
+## Try an app link
+
+Ask your connected agent to use `compare_public_keyword_ranks` with a public `appUrl` only. The hosted endpoint and this checkout can pick a phrase from the listing and check a rival in the same search. For local stdio, also set `confirmPublic: true` after approving that public lookup. Specify `country` to override the URL market or US default. A second suggestion is unmeasured until checked.
+
+If the store is busy, retain `resume.arguments` and wait until `resume.notBefore`. On local stdio renew the confirmation before sending the approved retry. Read `handoff` only as a proposed next step. [Sign in separately](https://asodock.com/integrations/codex) and approve the exact app, country and phrase before saving or tracking.
+
 ## Connect
 
 For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/mcp/public) directly. For clients that launch a process, use Node.js 22.12+ with npm and the [stdio configuration](examples/stdio.json).
@@ -11,13 +17,13 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.2.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.3.0"]
     }
   }
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.2.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.3.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
 
 ## Would a localized phrase reach the same apps?
 

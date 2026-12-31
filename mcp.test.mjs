@@ -218,3 +218,15 @@ test('Google Play may report de for a request with hl=de-DE',async()=>{
  observations[0].sourceUrl=observations[0].sourceUrl.replace('de-DE','de-AT');
  assert.equal((await readSample(4,input,data)).isError,true);
 });
+
+test('link-only input sends one canonical URL and requires evidence for inferred phrases',async()=>{
+  const discovery={candidates:[{keyword:data.observations[0].keyword,field:'title',evidence:'Daily Planner'}]};
+  const send=async(url,options)=>{
+    assert.deepEqual(JSON.parse(options.body).params.arguments,{appUrl:data.appUrl,country:'US'});
+    return response({structuredContent:{...data,discovery}});
+  };
+  const input={name:tools[0].name,arguments:{appUrl:args.appUrl,confirmPublic:true}};
+  assert.ok(!(await lookup(input,send)).isError);
+  discovery.candidates[0].evidence='';
+  assert.ok((await lookup(input,send)).isError);
+});
