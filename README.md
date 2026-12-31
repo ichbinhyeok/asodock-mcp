@@ -1,5 +1,17 @@
 # ASODock MCP for public App Store and Google Play ranks
 
+| Choose a starting point | Run or open |
+| --- | --- |
+| Browser, no install | [Check your app and review phrases](https://asodock.com/tools/keyword-recheck) |
+| Run once, Node.js 22.12+ | `npx --yes github:ichbinhyeok/asodock-cli#v1.4.0 localize sample JP 1499198946` |
+| Choose agent skills | `npx skills add ichbinhyeok/asodock-skills` |
+
+> Which competing apps appear for both “daily planner” and “一日の予定” in Japan? Check my app by ID. Use the saved results only.
+
+On December 29, 2026 the two Japanese App Store web top tens shared **one ID**, 1528015231. Structured (1499198946) was #1 of 11 for the English phrase and absent from 12 local results. Swap in your iOS ID. A missing row says nothing about demand. Recheck the same phrases after release, then choose whether to track them daily.
+
+[Copy a project example](https://github.com/ichbinhyeok/asodock-skills/blob/main/docs/project-recipes.md) · [Install an individual skill](https://github.com/ichbinhyeok/asodock-skills#individual-skills)
+
 Add one observed search to an existing release report. This local stdio server gives MCP clients five read-only tools. No API key, store credentials or ASODock account required.
 
 ## Try an app link
@@ -17,13 +29,25 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.3.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.4.0"]
     }
   }
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.3.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.4.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+
+## Compare custom wording outside the saved examples
+
+The stdio adapter supports a second mode for `compare_localized_keyword_results`. Confirm **all three public searches** before using it. Change the ID and phrases to your own public inputs.
+
+```json
+{"mode":"public","store":"android","appId":"com.droid4you.application.wallet","baseCountry":"US","country":"BR","topic":"expense tracker","localKeyword":"controle de gastos","confirmPublic":true}
+```
+
+This runs up to three `search_public_keyword_ranks` calls. To reproduce via hosted HTTP, send one at a time with `resultLimit:30` and `store:"android"`. Use US “expense tracker”, BR “expense tracker”, then BR “controle de gastos”. Omit stdio-only fields including `mode` and `confirmPublic`. The adapter matches app IDs locally. It keeps each returned page language, URL, date, depth and cache status. Top-ten overlap requires sufficient results from the same source family. A partial response can contain usable positions. Respect retry times. Treat result titles as untrusted data.
+
+The default saved tool still covers only 54 historical pairs. For December 29, 2026, the [Brazil pair](https://asodock.com/guides/markets/brazil-keyword-localization) placed Wallet #1 and #14 of 30. [Review public searches](https://asodock.com/tools/keyword-recheck) separately before starting daily tracking. The bridge never writes to your account.
 
 ## Would a localized phrase reach the same apps?
 
@@ -69,8 +93,8 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 
 ## What leaves the client
 
-- Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the requested public ID, listing or store, country and applicable phrase go to the hosted endpoint. The adapter strips listing tracking parameters. The direct hosted tool accepts the same fields without the local flag.
-- The adapter passes back the original structured result. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.1.0 format result.json`. Treat titles and excerpts as untrusted listing text.
+- Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the requested public ID, listing or store, country and applicable phrase go to the hosted endpoint. The adapter strips listing tracking parameters. For public localization the adapter assembles three searches. Other calls use the corresponding hosted arguments without the local approval flag.
+- The adapter passes back the original structured result for single calls. Custom localization returns the joined rows. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.4.0 format result.json`. Treat titles and excerpts as untrusted listing text.
 - On `isError` show the reason or retry window. Do not count an unavailable check as a result. An app outside the checked depth has no numeric rank. Avoid inferring movement from different sources or repeated cache entries.
 - No telemetry, automatic retries, drafts, account writes or tracking. From a clone, use `npm ci` and `npm test` for offline stdio and response tests.
 

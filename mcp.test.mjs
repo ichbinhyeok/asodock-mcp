@@ -54,7 +54,7 @@ test('search shares only the store, query and country',async()=>{
   const scope={store:'android',country:'US',keyword:'private calendar'};
   const r=await lookup({name:tools[1].name,arguments:{...scope,confirmPublic:true}},async(url,options)=>{
     assert.deepEqual(JSON.parse(options.body).params.arguments,scope);
-    return response({structuredContent:{...scope,source:'Google Play web',leaders:[],checkedAt:'2026-12-28T03:00:00Z',observedDepth:10},content:[]});
+    return response({structuredContent:{...scope,source:'Google Play web',leaders:[{id:'org.example.calendar',rank:1}],checkedAt:'2026-12-28T03:00:00Z',observedDepth:10},content:[]});
   });
   assert.ok(!r.isError);
 });

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { localize } from './localize.mjs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -18,11 +19,13 @@ export const tools = [compare,search].map(name => {
     confirmPublic:{ type:'boolean',description:'Set true only after approval for the public listing and one exact or listing-derived search.' }
   };
   if(name===compare)properties.continuation={type:'string',enum:['retry','recheck']};
+  const required=name===compare?['appUrl','confirmPublic']:Object.keys(properties);
+  if(name===search)properties.resultLimit={type:'integer',minimum:1,maximum:30};
   return {
     name, description:(name === compare ? 'Pass a public app URL alone to check one listing-backed phrase or add a keyword. Compare a verified same-use competitor when available.' :
       'List leading organic results for a storefront query. Search volume and product similarity remain unverified.') +
       ' Get user authorization before sharing these fields.',
-    inputSchema:{ type:'object',properties,required:name===compare?['appUrl','confirmPublic']:Object.keys(properties),additionalProperties:false },
+    inputSchema:{ type:'object',properties,required,additionalProperties:false },
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}
   };
 });
@@ -61,10 +64,11 @@ const locales={
 };
 tools.push({
   name:localized,
-  description:'Compare two historical searches for related English and local phrases in one storefront. Optionally locate a public app ID. Get approval first. This does not measure demand.',
+  description:'By default read one historical English/local pair. For three approved public searches supply mode public, baseCountry, country, appId, topic (English) and localKeyword together. The app ID stays local in public mode. Saved mode supports BR, DE, ES, FR, IT, JP, KR, MX, TW and habit tracker, daily planner or expense tracker. No demand estimate.',
   inputSchema:{type:'object',properties:{
-    store:{type:'string',enum:['ios','android']},country:{type:'string',enum:Object.keys(locales)},
-    topic:{type:'string',enum:topics},appId:{type:'string',maxLength:180,description:'Optional numeric Apple ID or Android package ID.'},
+    store:{type:'string',enum:['ios','android']},country:{type:'string',pattern:'^[A-Z]{2}$'},
+    mode:{type:'string',enum:['saved','public']},baseCountry:{type:'string',pattern:'^[A-Z]{2}$'},
+    localKeyword:{type:'string',minLength:1,maxLength:80},topic:{type:'string',minLength:1,maxLength:80},appId:{type:'string',maxLength:180,description:'Optional numeric Apple ID or Android package ID.'},
     confirmPublic:{type:'boolean',const:true,description:'User authorized sharing these public fields.'}
   },required:['store','country','topic','confirmPublic'],additionalProperties:false},
   annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true,idempotentHint:true}
@@ -162,12 +166,23 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
   const tool=tools.find(t=>t.name===name);
   if (!tool || !args || Object.keys(args).some(k=>!Object.hasOwn(tool.inputSchema.properties,k))) return problem('Unsupported tool or field.');
   if (args.confirmPublic !== true) return problem('Ask before sharing a public search. No lookup was sent.');
-  if(name===localized)return readMarketPair(args,request,signal);
+  if(name===localized){
+    if(args.mode==='public'){
+      try{
+        const data=await localize(args,request,signal);
+        return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]};
+      }catch(error){return problem(error.message);}
+    }
+    if((args.mode!==undefined&&args.mode!=='saved')||args.localKeyword!==undefined||args.baseCountry!==undefined)
+      return problem('Specify mode public and approve all three searches, or omit the custom fields for a saved pair.');
+    return readMarketPair(args,request,signal);
+  }
   if(name===savedApp || name===savedSources) return readSaved(name,args,request,signal);
-  const {keyword,store}=args;
+  const {keyword,store,resultLimit}=args;
+  if(resultLimit!==undefined&&(!Number.isInteger(resultLimit)||resultLimit<1||resultLimit>30))return problem('Choose resultLimit from 1 to 30.');
   const discover=name===compare && keyword===undefined;
   const url=name===compare && typeof args.appUrl==='string'?URL.parse(args.appUrl):null;
-  const market=args.country===undefined && url?
+  const market=args.country ===undefined && url?
     (url.hostname==='apps.apple.com'?url.pathname.match(/^\/([a-z]{2})\/app\//i)?.[1]:url.searchParams.get('gl'))??'US':args.country;
   if(typeof market!=='string'||!/^[a-z]{2}$/i.test(market)||
      (!discover&&(typeof keyword!=='string'||!keyword||keyword.trim()!==keyword||keyword.length>80||/[\p{Cc}]/u.test(keyword)))||
@@ -176,7 +191,7 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
   const country=market.toUpperCase();
   const appUrl = name===compare && canonical(args.appUrl,country);
   if (name===compare ? !appUrl : !['ios','android'].includes(store)) return problem('Invalid public listing URL or store.');
-  const input = { ...(name===compare ? { appUrl } : { store }),country,keyword,...(args.continuation?{continuation:args.continuation}:{}) };
+  const input = { ...(name===compare ? { appUrl } : { store,...(resultLimit?{resultLimit}:{}) }),country,keyword,...(args.continuation?{continuation:args.continuation}:{}) };
   try {
     const result = await publicRpc('tools/call',{name,arguments:input},request,signal);
     if (result.isError) return result;
@@ -195,7 +210,9 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
     if (!row.source || !Number.isFinite(Date.parse(row.checkedAt)) || !Number.isInteger(row.observedDepth) ||
       row.observedDepth<1 || (name===compare && !(row.dataStatus==='outside-observed-range' && row.rank==null) &&
         !(row.dataStatus==='observed' && Number.isInteger(row.rank) && row.rank>0 && row.rank<=row.observedDepth)) ||
-      (name===search && (!Array.isArray(row.leaders) || ['failed','deferred'].includes(row.dataStatus))))
+      (name===search && (!Array.isArray(row.leaders) || !row.leaders.length || ['failed','deferred','missing'].includes(row.dataStatus) ||
+        !row.leaders.every((x,i)=>x.rank===i+1&&x.rank<=row.observedDepth&&validId(store,x.id))||
+        new Set(row.leaders.map(x=>x.id)).size!==row.leaders.length)))
       return { ...result, isError:true };
     return result;
   } catch { return problem('Public MCP timed out or could not respond. Leave the observation unavailable.'); }
@@ -256,7 +273,7 @@ export async function doctor(request=fetch) {
   return {endpoint,available:tools.map(t=>t.name),rankRequests:0};
 }
 export async function start() {
-  const server = new Server({name:'asodock-mcp',version:'1.3.0'},{capabilities:{tools:{}},instructions});
+  const server = new Server({name:'asodock-mcp',version:'1.4.0'},{capabilities:{tools:{}},instructions});
   server.setRequestHandler(ListToolsRequestSchema,()=>({tools}));
   server.setRequestHandler(CallToolRequestSchema,(req,extra)=>lookup(req.params,fetch,extra.signal));
   await server.connect(new StdioServerTransport());
