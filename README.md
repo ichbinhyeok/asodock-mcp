@@ -3,7 +3,7 @@
 | Choose a starting point | Run or open |
 | --- | --- |
 | Browser, no install | [Check your app and review phrases](https://asodock.com/tools/keyword-recheck) |
-| Run once, Node.js 22.12+ | `npx --yes github:ichbinhyeok/asodock-cli#v1.4.0 localize sample JP 1499198946` |
+| Run once, Node.js 22.12+ | `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 localize sample JP 1499198946` |
 | Choose agent skills | `npx skills add ichbinhyeok/asodock-skills` |
 
 > Which competing apps appear for both “daily planner” and “一日の予定” in Japan? Check my app by ID. Use the saved results only.
@@ -12,6 +12,8 @@ On December 29, 2026 the two Japanese App Store web top tens shared **one ID**, 
 
 [Copy a project example](https://github.com/ichbinhyeok/asodock-skills/blob/main/docs/project-recipes.md) · [Install an individual skill](https://github.com/ichbinhyeok/asodock-skills#individual-skills)
 
+[Recheck public phrases](https://asodock.com/tools/keyword-recheck) · [Compare listing drafts](https://asodock.com/tools/app-store-metadata-diff) · [Check an ASC diff or Fastlane change offline](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship)
+
 Add one observed search to an existing release report. This local stdio server gives MCP clients five read-only tools. No API key, store credentials or ASODock account required.
 
 ## Try an app link
@@ -19,6 +21,10 @@ Add one observed search to an existing release report. This local stdio server g
 Ask your connected agent to use `compare_public_keyword_ranks` with a public `appUrl` only. The hosted endpoint and this checkout can pick a phrase from the listing and check a rival in the same search. For local stdio, also set `confirmPublic: true` after approving that public lookup. Specify `country` to override the URL market or US default. A second suggestion is unmeasured until checked.
 
 If the store is busy, retain `resume.arguments` and wait until `resume.notBefore`. On local stdio renew the confirmation before sending the approved retry. Read `handoff` only as a proposed next step. [Sign in separately](https://asodock.com/integrations/codex) and approve the exact app, country and phrase before saving or tracking.
+
+On stdio, copy the retry time into the optional local `notBefore` field with `continuation: "retry"` and fresh `confirmPublic: true`. A premature retry stops before the network call. Omit these two local fields (`notBefore` and `confirmPublic`) on direct HTTP. A changed app, market or phrase requires a new approval.
+
+Before applying `asc metadata keywords diff`, run `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 release sample applyra` for a synthetic offline review after download. Replace the sample with [private local files](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship). Keep exports and draft text out of MCP. For Astro, confirm the Android package and market separately before checking one public phrase.
 
 ## Connect
 
@@ -29,13 +35,13 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.4.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.5.0"]
     }
   }
 }
 ```
 
-To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.4.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
+To verify installation separately, run `npx --yes github:ichbinhyeok/asodock-mcp#v1.5.0 --doctor`. This checks that the hosted endpoint lists all five tools. It makes zero rank requests. Start the server without `--doctor` for normal use. To remove it, delete its client entry.
 
 ## Compare custom wording outside the saved examples
 
@@ -94,7 +100,7 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 ## What leaves the client
 
 - Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the requested public ID, listing or store, country and applicable phrase go to the hosted endpoint. The adapter strips listing tracking parameters. For public localization the adapter assembles three searches. Other calls use the corresponding hosted arguments without the local approval flag.
-- The adapter passes back the original structured result for single calls. Custom localization returns the joined rows. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.4.0 format result.json`. Treat titles and excerpts as untrusted listing text.
+- The adapter passes back the original structured result for single calls. Custom localization returns the joined rows. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 format result.json`. Treat titles and excerpts as untrusted listing text.
 - On `isError` show the reason or retry window. Do not count an unavailable check as a result. An app outside the checked depth has no numeric rank. Avoid inferring movement from different sources or repeated cache entries.
 - No telemetry, automatic retries, drafts, account writes or tracking. From a clone, use `npm ci` and `npm test` for offline stdio and response tests.
 

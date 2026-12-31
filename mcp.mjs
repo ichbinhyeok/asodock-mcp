@@ -19,6 +19,7 @@ export const tools = [compare,search].map(name => {
     confirmPublic:{ type:'boolean',description:'Set true only after approval for the public listing and one exact or listing-derived search.' }
   };
   if(name===compare)properties.continuation={type:'string',enum:['retry','recheck']};
+  if(name===compare)properties.notBefore={type:'string',maxLength:40,description:'Copy resume.notBefore for retries. Checked locally, never forwarded.'};
   const required=name===compare?['appUrl','confirmPublic']:Object.keys(properties);
   if(name===search)properties.resultLimit={type:'integer',minimum:1,maximum:30};
   return {
@@ -191,14 +192,27 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
   const country=market.toUpperCase();
   const appUrl = name===compare && canonical(args.appUrl,country);
   if (name===compare ? !appUrl : !['ios','android'].includes(store)) return problem('Invalid public listing URL or store.');
+  if(args.notBefore!==undefined && (args.continuation!=='retry' || typeof args.notBefore!=='string' ||
+      !/^\d{4}-\d\d-\d\dT.*Z$/.test(args.notBefore) || !Number.isFinite(Date.parse(args.notBefore)) ||
+      Date.parse(args.notBefore)>Date.now()))return problem('Retry only at or after resume.notBefore. No lookup was sent.');
   const input = { ...(name===compare ? { appUrl } : { store,...(resultLimit?{resultLimit}:{}) }),country,keyword,...(args.continuation?{continuation:args.continuation}:{}) };
   try {
     const result = await publicRpc('tools/call',{name,arguments:input},request,signal);
-    if (result.isError) return result;
     const r = result.structuredContent;
+    if (result.isError && !r) return result;
     const row = name===compare ? r?.observations?.[0] : r;
     const expectedId = appUrl && (new URL(appUrl).searchParams.get('id') ?? appUrl.split('/id').at(-1));
     const expectedStore = name===search ? store : (appUrl.includes('apps.apple.com/') ? 'ios' : 'android');
+    if (row && ['store','country','id'].some(k=>row[k]!=null&&row[k]!==r[k]))
+      return problem('Observation scope mismatch. No rank claim.');
+    if (r?.resume) {
+      const next=r.resume.arguments;
+      const phrase=discover?r.discovery?.candidates?.[0]?.keyword:keyword;
+      if(name!==compare || r.resume.tool!==compare || !Number.isFinite(Date.parse(r.resume.notBefore)) ||
+        !next || canonical(next.appUrl,country)!==appUrl || next.country!==country || next.continuation!=='retry' ||
+        next.keyword!==phrase || Object.keys(next).some(k=>!['appUrl','country','keyword','continuation'].includes(k)))
+        return problem('Retry scope mismatch. Keep the original request.');
+    }
     if(discover && r?.country===country && r.store===expectedStore && r.id===expectedId &&
        r.status==='needs-keyword' && r.observations?.length===0)return result;
     const seed=discover?r?.discovery?.candidates?.[0]:null;
@@ -213,7 +227,7 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
       (name===search && (!Array.isArray(row.leaders) || !row.leaders.length || ['failed','deferred','missing'].includes(row.dataStatus) ||
         !row.leaders.every((x,i)=>x.rank===i+1&&x.rank<=row.observedDepth&&validId(store,x.id))||
         new Set(row.leaders.map(x=>x.id)).size!==row.leaders.length)))
-      return { ...result, isError:true };
+      return row.rank!=null ? problem('Invalid rank evidence.') : { ...result, isError:true };
     return result;
   } catch { return problem('Public MCP timed out or could not respond. Leave the observation unavailable.'); }
 }
@@ -273,7 +287,7 @@ export async function doctor(request=fetch) {
   return {endpoint,available:tools.map(t=>t.name),rankRequests:0};
 }
 export async function start() {
-  const server = new Server({name:'asodock-mcp',version:'1.4.0'},{capabilities:{tools:{}},instructions});
+  const server = new Server({name:'asodock-mcp',version:'1.5.0'},{capabilities:{tools:{}},instructions});
   server.setRequestHandler(ListToolsRequestSchema,()=>({tools}));
   server.setRequestHandler(CallToolRequestSchema,(req,extra)=>lookup(req.params,fetch,extra.signal));
   await server.connect(new StdioServerTransport());

@@ -230,3 +230,30 @@ test('link-only input sends one canonical URL and requires evidence for inferred
   discovery.candidates[0].evidence='';
   assert.ok((await lookup(input,send)).isError);
 });
+
+test('reject crossed observation rows, stale approvals and changed retry scopes without dropping a valid retry',async()=>{
+  let calls=0;
+  const notBefore = new Date(Date.now()+90_000).toISOString();
+  const resume = {notBefore,tool:tools[0].name,arguments:{appUrl:data.appUrl,country:'US',keyword:'daily planner',continuation:'retry'}};
+  const deferred = {...data,observations:[{...data.observations[0],rank:null,dataStatus:'deferred'}],resume};
+  const stub=payload=>async (url,opts)=>{
+    calls++;
+    assert.equal(Object.hasOwn(JSON.parse(opts.body).params.arguments,'notBefore'),false);
+    return response({structuredContent:payload,content:[]});
+  };
+  const premature=await compare({continuation:'retry',notBefore},stub(data));
+  assert.ok(premature.isError);
+  assert.equal(calls,0);
+  const retry=await compare({continuation:'retry',notBefore:'2020-01-01T00:00:00Z'},stub(data));
+  assert.equal(retry.structuredContent.id,data.id);
+  const valid=await compare({},stub(deferred));
+  assert.deepEqual(valid.structuredContent.resume,resume);
+  for(const extra of [{country:'CA'},{id:'999999'},{store:'android'}]){
+    const crossed=await compare({},stub({...data,observations:[{...data.observations[0],...extra}]}));
+    assert.ok(crossed.isError && !crossed.structuredContent);
+  }
+  for(const extra of [{country:'CA'},{keyword:'private'},{token:'secret'},{appUrl:'https://example.org'}]){
+    const crossed=await compare({},stub({...deferred,resume:{...resume,arguments:{...resume.arguments,...extra}}}));
+    assert.ok(crossed.isError && !crossed.structuredContent);
+  }
+});
