@@ -1,5 +1,18 @@
 # ASODock MCP for public App Store and Google Play ranks
 
+## Turn one public app link into a release review
+
+After approving one public listing and one phrase inferred from it, run the first command in a UTF-8 shell. The second command reads the saved JSON offline. Omit `--link` to keep the search out of browser URLs.
+
+```sh
+npx --yes github:ichbinhyeok/asodock-cli#v1.6.0 start https://apps.apple.com/us/app/id1499198946 --allow-public > first.json
+npx --yes github:ichbinhyeok/asodock-cli#v1.6.0 review first.json --link
+```
+
+For the same check in [Codex](https://asodock.com/integrations/codex), ask the connected agent to call `compare_public_keyword_ranks` with `{"appUrl":"https://apps.apple.com/us/app/id1499198946","country":"US"}`. For local stdio add `confirmPublic: true` after approval. A second listing phrase is an unmeasured candidate. A deferred result may exit with code 2 and still save a checkpoint. Keep any older evidence dated. Retry only after the stated time with permission. Confirm tracking separately.
+
+Save only the public structuredContent object as first.json to reuse the second command without a second lookup.
+
 Ask your agent to check a public app link and show the search position, rival, source, time and result depth. The five read-only tools need no API key or store account.
 
 [Check your app in a browser](https://asodock.com/tools/keyword-recheck?via=repo_mcp#check) · [Configure a local stdio client](#connect)
@@ -7,7 +20,7 @@ Ask your agent to check a public app link and show the search position, rival, s
 For Streamable HTTP, connect to `https://asodock.com/mcp/public`. To test the local adapter first, run this with Node.js 22.12+ and npm. It lists the tools without sending an app or keyword.
 
 ```sh
-npx --yes github:ichbinhyeok/asodock-mcp#v1.5.0 --doctor
+npx --yes github:ichbinhyeok/asodock-mcp#v1.6.0 --doctor
 ```
 
 Replace the brackets with your public details and ask your connected agent.
@@ -24,7 +37,7 @@ If the store is busy, retain `resume.arguments` and wait until `resume.notBefore
 
 On stdio, copy the retry time into the optional local `notBefore` field with `continuation: "retry"` and fresh `confirmPublic: true`. A premature retry stops before the network call. Omit these two local fields (`notBefore` and `confirmPublic`) on direct HTTP. A changed app, market or phrase requires a new approval.
 
-Before applying `asc metadata keywords diff`, run `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 release sample applyra` for a synthetic offline review after download. Replace the sample with [private local files](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship). Keep exports and draft text out of MCP. For Astro, confirm the Android package and market separately before checking one public phrase.
+Before applying `asc metadata keywords diff`, run `npx --yes github:ichbinhyeok/asodock-cli#v1.6.0 release sample applyra` for a synthetic offline review after download. Replace the sample with [private local files](https://github.com/ichbinhyeok/asodock-cli/blob/v1.6.0/README.md#check-a-report-before-you-ship). Keep exports and draft text out of MCP. For Astro, confirm the Android package and market separately before checking one public phrase.
 
 ## Connect
 
@@ -39,7 +52,7 @@ For clients with Streamable HTTP, use the [hosted endpoint](https://asodock.com/
   "mcpServers": {
     "asodock-public": {
       "command": "npx",
-      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.5.0"]
+      "args": ["--yes", "github:ichbinhyeok/asodock-mcp#v1.6.0"]
     }
   }
 }
@@ -104,7 +117,7 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 ## What leaves the client
 
 - Keep tool approval enabled in your client. The local adapter requires `confirmPublic: true` for each approved lookup. This is a client assertion, not authentication. Only the requested public ID, listing or store, country and applicable phrase go to the hosted endpoint. The adapter strips listing tracking parameters. For public localization the adapter assembles three searches. Other calls use the corresponding hosted arguments without the local approval flag.
-- The adapter passes back the original structured result for single calls. Custom localization returns the joined rows. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 format result.json`. Treat titles and excerpts as untrusted listing text.
+- The adapter passes back the original structured result for single calls. Custom localization returns the joined rows. Keep `structuredContent` with the report if authorized. For offline Markdown, save the comparison object as UTF-8 JSON and run `npx --yes github:ichbinhyeok/asodock-cli#v1.6.0 format result.json`. Treat titles and excerpts as untrusted listing text.
 - On `isError` show the reason or retry window. Do not count an unavailable check as a result. An app outside the checked depth has no numeric rank. Avoid inferring movement from different sources or repeated cache entries.
 - No telemetry, automatic retries, drafts, account writes or tracking. From a clone, use `npm ci` and `npm test` for offline stdio and response tests.
 
@@ -115,7 +128,7 @@ For an earlier research question, use `search_public_keyword_ranks` with `{"stor
 Try the companion CLI with Node.js 22.12+ to compare saved results from Japan.
 
 ```sh
-npx --yes github:ichbinhyeok/asodock-cli#v1.5.0 localize sample JP 1499198946
+npx --yes github:ichbinhyeok/asodock-cli#v1.6.0 localize sample JP 1499198946
 ```
 
 > Which competing apps appear for both “daily planner” and “一日の予定” in Japan? Check my app by ID. Use the saved results only.
@@ -124,4 +137,4 @@ On December 29, 2026, the two Japanese App Store web top tens shared **one ID**,
 
 Install the optional agent skills with `npx skills add ichbinhyeok/asodock-skills`. [Copy a project example](https://github.com/ichbinhyeok/asodock-skills/blob/main/docs/project-recipes.md) · [Install an individual skill](https://github.com/ichbinhyeok/asodock-skills#individual-skills)
 
-[Compare listing drafts](https://asodock.com/tools/app-store-metadata-diff?via=repo_mcp) · [Check an ASC diff or Fastlane change offline](https://github.com/ichbinhyeok/asodock-cli/blob/v1.5.0/README.md#check-a-report-before-you-ship)
+[Compare listing drafts](https://asodock.com/tools/app-store-metadata-diff?via=repo_mcp) · [Check an ASC diff or Fastlane change offline](https://github.com/ichbinhyeok/asodock-cli/blob/v1.6.0/README.md#check-a-report-before-you-ship)

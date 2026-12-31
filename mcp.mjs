@@ -139,8 +139,21 @@ function canonical(value,country) {
   }
   if (url.host === 'play.google.com' && url.pathname === '/store/apps/details') {
     const ids = url.searchParams.getAll('id');
-    if (ids.length === 1 && /^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(ids[0]))
-      return 'https://play.google.com/store/apps/details?id=' + ids[0] + '&gl=' + country;
+    if (ids.length !== 1 || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/i.test(ids[0])) return;
+    const marketUrl = new URL('https://play.google.com/store/apps/details');
+    marketUrl.searchParams.set('id',ids[0]);
+    marketUrl.searchParams.set('gl',country);
+    const languages = url.searchParams.getAll('hl');
+    if (languages.length) {
+      if (languages.length !== 1 || !languages[0] || languages[0].length > 100) return;
+      const tag = languages[0].replace(/^([a-z]{2,3})_([a-z]{2}|\d{3})$/iu,'$1-$2');
+      try {
+        marketUrl.searchParams.set('hl',Intl.getCanonicalLocales(tag)[0]);
+      } catch {
+        return;
+      }
+    }
+    return marketUrl.href;
   }
 }
 
@@ -205,6 +218,19 @@ export async function lookup({name,arguments: args}, request=fetch, signal) {
     const expectedStore = name===search ? store : (appUrl.includes('apps.apple.com/') ? 'ios' : 'android');
     if (row && ['store','country','id'].some(k=>row[k]!=null&&row[k]!==r[k]))
       return problem('Observation scope mismatch. No rank claim.');
+    const language = appUrl && new URL(appUrl).searchParams.get('hl');
+    if(language && ['observed','outside-observed-range'].includes(row?.dataStatus) &&
+        (row.locale ?? row.pageLanguage?.requested)!==language) return problem('Language mismatch. No rank claim.');
+    if(name===compare && row?.fallback) {
+      if(!['retained','catalog'].includes(row.fallback)) return problem('Unrecognized observation source.');
+      const saved=row[row.fallback];
+      if(!saved || ['store','country','id'].some(k=>saved[k]!==r[k]) || saved.keyword!==row.keyword ||
+        (language && (saved.locale ?? saved.pageLanguage?.requested)!==language) ||
+        !saved.source || !Number.isFinite(Date.parse(saved.checkedAt)) || !Number.isSafeInteger(saved.observedDepth) ||
+        saved.observedDepth<1 || !(saved.dataStatus==='outside-observed-range' && saved.rank==null ||
+          saved.dataStatus==='observed' && Number.isInteger(saved.rank) && saved.rank>0 && saved.rank<=saved.observedDepth))
+        return problem('Unverified fallback evidence. Keep the original request for a later check.');
+    }
     if (r?.resume) {
       const next=r.resume.arguments;
       const phrase=discover?r.discovery?.candidates?.[0]?.keyword:keyword;
@@ -287,7 +313,7 @@ export async function doctor(request=fetch) {
   return {endpoint,available:tools.map(t=>t.name),rankRequests:0};
 }
 export async function start() {
-  const server = new Server({name:'asodock-mcp',version:'1.5.0'},{capabilities:{tools:{}},instructions});
+  const server = new Server({name:'asodock-mcp',version:'1.6.0'},{capabilities:{tools:{}},instructions});
   server.setRequestHandler(ListToolsRequestSchema,()=>({tools}));
   server.setRequestHandler(CallToolRequestSchema,(req,extra)=>lookup(req.params,fetch,extra.signal));
   await server.connect(new StdioServerTransport());

@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "--yes",
-        "github:ichbinhyeok/asodock-mcp#v1.5.0"
+        "github:ichbinhyeok/asodock-mcp#v1.6.0"
       ]
     }
   }

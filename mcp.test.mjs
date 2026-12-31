@@ -257,3 +257,22 @@ test('reject crossed observation rows, stale approvals and changed retry scopes 
     assert.ok(crossed.isError && !crossed.structuredContent);
   }
 });
+
+test('only validated retained evidence survives a deferred check',async()=>{
+  const prior=data.observations[0];
+  const payload=retained=>async()=>response({structuredContent:{...data,observations:[{...prior,rank:null,dataStatus:'deferred',fallback:'retained',retained}]}});
+  assert.equal((await compare({},payload(prior))).structuredContent.observations[0].retained.rank,1);
+  for(const extra of [{country:'KR'},{id:'7777777'},{keyword:'other'},{observedDepth:0}]){
+    assert.equal((await compare({},payload({...prior,...extra}))).structuredContent,undefined);
+  }
+});
+test('an explicit Play language is canonicalized, scoped and checked',async()=>{
+  const appUrl='https://play.google.com/store/apps/details?id=org.example.test&gl=BR&hl=pt_BR&ref=omit';
+  const reply=locale=>async (url,opts)=>{
+    assert.equal(JSON.parse(opts.body).params.arguments.appUrl,'https://play.google.com/store/apps/details?id=org.example.test&gl=BR&hl=pt-BR');
+    const scope={store:'android',id:'org.example.test',country:'BR'};
+    return response({structuredContent:{...scope,observations:[{...data.observations[0],...scope,locale,appUrl}]}});
+  };
+  assert.ok((await compare({appUrl,country:'BR'},reply('pt-BR'))).structuredContent);
+  assert.ok((await compare({appUrl,country:'BR'},reply('en-US'))).isError);
+});
